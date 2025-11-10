@@ -1,0 +1,65 @@
+# === Node & npm/yarn/pnpm ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# === IDE / Editor ===
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# === HBuilderX 相关 ===
+unpackage/
+*.bak
+*.log
+*.tmp
+project.lock.json
+.project
+.settings/
+# HBuilderX 生成的版本信息
+manifest.json.bak*
+manifest.json.lock
+manifest.lock.json
+# 临时调试文件
+debug/
+
+# === 编译输出 ===
+dist/
+dist-*/
+build/
+# CLI 模式下的编译缓存
+.cache/
+.temp/
+.hbuilderx/
+
+# === 运行时缓存 ===
+*.local
+*.log
+logs/
+.tmp/
+temp/
+tmp/
+.env.local
+.env.*.local
+
+# === 系统文件 ===
+.DS_Store
+Thumbs.db
+
+# === 依赖产物 ===
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# === H5 / 微信小程序 / App 构建产物 ===
+unpackage/resources/
+unpackage/dist/
+unpackage/release/
+unpackage/build/
+unpackage/cache/
