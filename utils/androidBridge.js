@@ -62,7 +62,7 @@ class AndroidBridge {
 			try {
 				// 解析请求数据
 				const data = typeof requestData === 'string' ? JSON.parse(requestData) : requestData;
-				const { functionName, ...params } = data || {};
+				const { functionName, body } = data || {};
 				
 				if (!functionName) {
 					console.warn('[AndroidBridge] callJs 回调缺少 functionName');
@@ -71,6 +71,25 @@ class AndroidBridge {
 					}
 					return;
 				}
+				
+				// 从 body 字段中获取参数
+				// body 可能是字符串（需要解析）或对象（直接使用）
+				let params = {};
+				if (body) {
+					if (typeof body === 'string') {
+						try {
+							params = JSON.parse(body);
+						} catch (e) {
+							console.warn('[AndroidBridge] body 字符串解析失败，尝试作为普通字符串处理:', e);
+							// 如果解析失败，可能是普通字符串，包装成对象
+							params = { data: body };
+						}
+					} else if (typeof body === 'object') {
+						params = body;
+					}
+				}
+				
+				console.log('[AndroidBridge] 解析后的参数:', params);
 				
 				// 根据 functionName 分发到对应的处理函数
 				this.handleJsCallback(functionName, params, responseCallback);
