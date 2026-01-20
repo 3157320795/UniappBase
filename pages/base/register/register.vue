@@ -3,7 +3,7 @@
 		<view class="register-header">
 			<image class="header-bg" src="/static/sheepfold/bg-header.png" mode="scaleToFill"></image>
 			<view class="header-title">
-				<text class="main-title">发财黄金</text>
+				<text class="main-title">Demo</text>
 				<view class="sub-title-wrapper">
 					<text class="sub-title">新用户注册</text>
 					<text class="sub-icon">🎉</text>

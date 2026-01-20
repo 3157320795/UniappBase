@@ -52,106 +52,112 @@ class AndroidBridge {
 		const bridge = this.getBridge();
 		if (!bridge) {
 			console.warn('[AndroidBridge] WebViewJavascriptBridge不存在，无法注册回调');
-			// 降级方案：使用全局函数
-			this.registerGlobalCallbacks();
 			return;
 		}
 
-		// 使用 WebViewJavascriptBridge 的 registerHandler 注册回调
-		// 接收Android返回的裁剪后头像数据
-		bridge.registerHandler('onAvatarSelected', (data, responseCallback) => {
-			console.log('[AndroidBridge] 收到头像选择回调 - onAvatarSelected, 数据:', data);
+		// 使用统一的 callJs handler 接收所有回调
+		bridge.registerHandler('callJs', (requestData, responseCallback) => {
+			console.log('[AndroidBridge] 收到 callJs 回调, 数据:', requestData);
+			
 			try {
-				// data 可能是字符串，需要解析
-				const avatarData = typeof data === 'string' ? JSON.parse(data) : data;
-				const { url, base64, fileName } = avatarData || {};
+				// 解析请求数据
+				const data = typeof requestData === 'string' ? JSON.parse(requestData) : requestData;
+				const { functionName, ...params } = data || {};
 				
-				if (this.avatarCallback) {
-					this.avatarCallback({
-						success: !!url || !!base64,
-						data: { url, base64, fileName },
-						msg: ''
-					});
-					this.avatarCallback = null;
+				if (!functionName) {
+					console.warn('[AndroidBridge] callJs 回调缺少 functionName');
+					if (responseCallback) {
+						responseCallback({ success: false, msg: '缺少 functionName' });
+					}
+					return;
 				}
 				
-				// 响应 Android 端
-				if (responseCallback) {
-					responseCallback('success');
-				}
+				// 根据 functionName 分发到对应的处理函数
+				this.handleJsCallback(functionName, params, responseCallback);
 			} catch (error) {
-				console.error('[AndroidBridge] 解析头像数据失败:', error);
-				if (this.avatarCallback) {
-					this.avatarCallback({
-						success: false,
-						data: null,
-						msg: '解析头像数据失败'
-					});
-					this.avatarCallback = null;
+				console.error('[AndroidBridge] 解析 callJs 回调数据失败:', error);
+				if (responseCallback) {
+					responseCallback({ success: false, msg: '解析数据失败' });
 				}
 			}
 		});
 
-		// 接收裁剪失败回调
-		bridge.registerHandler('onAvatarSelectFailed', (data, responseCallback) => {
-			console.log('[AndroidBridge] 收到头像选择失败回调 - onAvatarSelectFailed, 数据:', data);
+		console.log('[AndroidBridge] 已注册 callJs 回调处理器');
+	}
+
+	// 处理 JS 回调的统一方法
+	handleJsCallback(functionName, params, responseCallback) {
+		console.log(`[AndroidBridge] 处理回调 - functionName: ${functionName}, params:`, params);
+		
+		switch (functionName) {
+			case 'onAvatarSelected':
+				this.handleAvatarSelected(params, responseCallback);
+				break;
+			case 'onAvatarSelectFailed':
+				this.handleAvatarSelectFailed(params, responseCallback);
+				break;
+			default:
+				console.warn(`[AndroidBridge] 未知的 functionName: ${functionName}`);
+				if (responseCallback) {
+					responseCallback({ success: false, msg: `未知的 functionName: ${functionName}` });
+				}
+		}
+	}
+
+	// 处理头像选择成功回调
+	handleAvatarSelected(params, responseCallback) {
+		console.log('[AndroidBridge] 处理头像选择成功回调, 数据:', params);
+		try {
+			// params 可能包含 url, base64, fileName，或者整个数据在 params.data 中
+			const avatarData = params.data || params;
+			const { url, base64, fileName } = avatarData || {};
+			
 			if (this.avatarCallback) {
-				const errorMsg = typeof data === 'string' ? data : (data?.msg || '选择并裁剪头像失败');
 				this.avatarCallback({
-					success: false,
-					data: null,
-					msg: errorMsg
+					success: !!url || !!base64,
+					data: { url, base64, fileName },
+					msg: ''
 				});
 				this.avatarCallback = null;
 			}
 			
 			// 响应 Android 端
 			if (responseCallback) {
-				responseCallback('received');
+				responseCallback({ success: true, msg: '头像选择回调已处理' });
 			}
-		});
-
-		console.log('[AndroidBridge] 已注册 WebViewJavascriptBridge 回调处理器');
-	}
-
-	// 降级方案：使用全局函数（当 WebViewJavascriptBridge 不可用时）
-	registerGlobalCallbacks() {
-		// 接收Android返回的裁剪后头像数据
-		window.onAvatarSelected = (avatarData) => {
-			console.log('[AndroidBridge] 收到头像选择回调 - window.onAvatarSelected, 数据:', avatarData);
-			if (this.avatarCallback) {
-				try {
-					const { url, base64, fileName } = JSON.parse(avatarData || '{}');
-					this.avatarCallback({
-						success: !!url || !!base64,
-						data: { url, base64, fileName },
-						msg: ''
-					});
-					this.avatarCallback = null;
-				} catch (error) {
-					console.error('[AndroidBridge] 解析头像数据失败:', error);
-					this.avatarCallback({
-						success: false,
-						data: null,
-						msg: '解析头像数据失败'
-					});
-					this.avatarCallback = null;
-				}
-			}
-		};
-
-		// 接收裁剪失败回调
-		window.onAvatarSelectFailed = (errorMsg) => {
-			console.log('[AndroidBridge] 收到头像选择失败回调 - window.onAvatarSelectFailed, 数据:', errorMsg);
+		} catch (error) {
+			console.error('[AndroidBridge] 处理头像选择回调失败:', error);
 			if (this.avatarCallback) {
 				this.avatarCallback({
 					success: false,
 					data: null,
-					msg: errorMsg || '选择并裁剪头像失败'
+					msg: '解析头像数据失败'
 				});
 				this.avatarCallback = null;
 			}
-		};
+			if (responseCallback) {
+				responseCallback({ success: false, msg: '处理失败' });
+			}
+		}
+	}
+
+	// 处理头像选择失败回调
+	handleAvatarSelectFailed(params, responseCallback) {
+		console.log('[AndroidBridge] 处理头像选择失败回调, 数据:', params);
+		if (this.avatarCallback) {
+			const errorMsg = params.msg || params.error || params.data || '选择并裁剪头像失败';
+			this.avatarCallback({
+				success: false,
+				data: null,
+				msg: errorMsg
+			});
+			this.avatarCallback = null;
+		}
+		
+		// 响应 Android 端
+		if (responseCallback) {
+			responseCallback({ success: true, msg: '失败回调已处理' });
+		}
 	}
 
 	// 使用JsBridge调用Android方法

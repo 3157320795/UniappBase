@@ -272,13 +272,13 @@
 								// 延迟后刷新主页面
 								setTimeout(() => {
 									uni.reLaunch({
-										url: '/pages/grain/ruyi-overview',
+										url: '/pages/page1/index',
 										success: () => {
 											console.log('退出登录，已跳转到主页面');
 										},
 										fail: (err) => {
 											console.error('跳转失败:', err);
-											uni.redirectTo({ url: '/pages/grain/ruyi-overview' });
+											uni.redirectTo({ url: '/pages/page1/index' });
 										}
 									});
 								}, 1500);
@@ -330,13 +330,13 @@
 								// 延迟后刷新主页面
 								setTimeout(() => {
 									uni.reLaunch({
-										url: '/pages/grain/ruyi-overview',
+										url: '/pages/page1/index',
 										success: () => {
 											console.log('账号已注销，已跳转到主页面');
 										},
 										fail: (err) => {
 											console.error('跳转失败:', err);
-											uni.redirectTo({ url: '/pages/grain/ruyi-overview' });
+											uni.redirectTo({ url: '/pages/page1/index' });
 										}
 									});
 								}, 1500);

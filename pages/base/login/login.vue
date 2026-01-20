@@ -4,8 +4,8 @@
 			<image class="header-bg" src="/static/sheepfold/bg-header.png" mode="scaleToFill"></image>
 			
 			<view class="header-text-group">
-				<text class="sub-title">The next stop of happiness</text>
-				<text class="main-title">幸福下一站</text>
+				<text class="sub-title">LOGIN</text>
+				<text class="main-title">登录</text>
 			</view>
 		</view>
 
@@ -163,18 +163,18 @@
 				// 延迟后关闭当前页面并跳转到首页
 				setTimeout(() => {
 					uni.reLaunch({
-						url: '/pages/grain/ruyi-overview',
+						url: '/pages/page1/index',
 						success: () => {
 							console.log('跳转首页成功');
 						},
 						fail: (err) => {
 							console.error('reLaunch 失败，尝试 redirectTo:', err);
 							uni.redirectTo({
-								url: '/pages/grain/ruyi-overview',
+								url: '/pages/page1/index',
 								fail: (err2) => {
 									console.error('redirectTo 也失败，尝试 navigateTo:', err2);
 									uni.navigateTo({
-										url: '/pages/grain/ruyi-overview',
+										url: '/pages/page1/index',
 										fail: (err3) => {
 											console.error('所有跳转方式都失败:', err3);
 											uni.showToast({
