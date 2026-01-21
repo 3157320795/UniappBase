@@ -219,48 +219,70 @@
 			toggleAgreement() {
 				this.agreement = !this.agreement;
 			},
-			// 获取协议URL的通用方法
-			getAgreementUrl(type) {
-				if (!androidBridge.isAndroid) {
-					return Promise.resolve(false);
+			getUserAgreementUrl() {
+				if (androidBridge.isReady || androidBridge.isAndroid) {
+					return androidBridge.getUserAgreementUrls()
+						.then(url => {
+							this.agreementUrl = url;
+							return true;
+						})
+						.catch(() => false);
 				}
-				const method = type === 'agreement' ? 'getUserAgreementUrl' : 'getPrivacyPolicyUrl';
-				return androidBridge[method]()
-					.then(url => {
-						this[type === 'agreement' ? 'agreementUrl' : 'privacyUrl'] = url;
-						return true;
-					})
-					.catch(() => false);
+				return Promise.resolve(false);
 			},
-			// 导航到协议页面
-			navigateToAgreement(type, url) {
-				if (url && typeof url === 'string' && url.startsWith("http")) {
-					uni.navigateTo({
-						url: `/pages/profile/agreement?type=${type}&url=${encodeURIComponent(url)}`
-					});
-				} else {
-					uni.showToast({
-						title: type === 'agreement' ? '用户协议未配置' : '隐私协议未配置',
-						icon: 'none'
-					});
+			getPrivacyPolicyUrl() {
+				if (androidBridge.isReady || androidBridge.isAndroid) {
+					return androidBridge.getPrivacyPolicyUrls()
+						.then(url => {
+							this.privacyUrl = url;
+							return true;
+						})
+						.catch(() => false);
 				}
+				return Promise.resolve(false);
 			},
 			navigateToxieyi(index) {
-				const config = {
-					0: { type: 'agreement', urlKey: 'agreementUrl' },
-					1: { type: 'privacy', urlKey: 'privacyUrl' }
-				};
-				
-				if (config[index]) {
-					const { type, urlKey } = config[index];
-					this.getAgreementUrl(type).then(success => {
+				if (index == 0) {
+					this.getUserAgreementUrl().then(success => {
 						if (success) {
-							this.navigateToAgreement(type, this[urlKey]);
+							if (this.agreementUrl && this.agreementUrl.startsWith("http")) {
+								uni.navigateTo({
+									url: `/pages/profile/agreement?type=agreement&url=${encodeURIComponent(this.agreementUrl)}`
+								});
+							} else {
+								uni.showToast({
+									title: '用户协议未配置',
+									icon: 'none'
+								});
+							}
 						} else {
-							uni.showToast({ title: '仅支持Android环境', icon: 'none' });
+							uni.showToast({
+								title: '仅支持Android环境',
+								icon: 'none'
+							});
 						}
 					});
-				} else if (index === 2) {
+				} else if (index == 1) {
+					this.getPrivacyPolicyUrl().then(success => {
+						if (success) {
+							if (this.privacyUrl && this.privacyUrl.startsWith("http")) {
+								uni.navigateTo({
+									url: `/pages/profile/agreement?type=privacy&url=${encodeURIComponent(this.privacyUrl)}`
+								});
+							} else {
+								uni.showToast({
+									title: '隐私协议未配置',
+									icon: 'none'
+								});
+							}
+						} else {
+							uni.showToast({
+								title: '仅支持Android环境',
+								icon: 'none'
+							});
+						}
+					});
+				} else if (index == 2) {
 					uni.setClipboardData({
 						data: "103384911",
 						success: () => {
