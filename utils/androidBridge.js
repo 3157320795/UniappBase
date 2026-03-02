@@ -5,6 +5,7 @@ class AndroidBridge {
 		console.log(this.isAndroid)
 		this.isReady = false;
 		this.avatarCallback = null;
+		this.imageCallback = null;
 		this.init();
 	}
 
@@ -65,6 +66,36 @@ class AndroidBridge {
 				this.avatarCallback = null;
 			}
 		};
+
+		// 仅选择图片（不裁剪）成功回调
+		window.onImageSelected = (imageData) => {
+			if (this.imageCallback) {
+				try {
+					const data = typeof imageData === 'string' ? JSON.parse(imageData || '{}') : (imageData || {});
+					const { url, base64, fileName } = data;
+					this.imageCallback({
+						success: !!(url || base64),
+						data: { url, base64, fileName },
+						msg: ''
+					});
+				} catch (e) {
+					this.imageCallback({ success: false, data: null, msg: '解析图片数据失败' });
+				}
+				this.imageCallback = null;
+			}
+		};
+
+		// 仅选择图片失败回调
+		window.onImageSelectFailed = (errorMsg) => {
+			if (this.imageCallback) {
+				this.imageCallback({
+					success: false,
+					data: null,
+					msg: errorMsg || '选择图片失败'
+				});
+				this.imageCallback = null;
+			}
+		};
 	}
 
 	// 安全调用Android方法
@@ -96,7 +127,8 @@ class AndroidBridge {
 			getUserAgreementUrl: '',
 			getPrivacyPolicyUrl: '',
 			getAppVersion: '1.0.0',
-			selectAndCropAvatar: null
+			selectAndCropAvatar: null,
+			selectImage: null
 		};
 		return defaults[methodName] || null;
 	}
@@ -138,6 +170,30 @@ class AndroidBridge {
 		}
 		this.avatarCallback = callback;
 		this.callAndroidMethod('selectAndCropAvatar');
+	}
+
+	/**
+	 * 仅选择图片（不裁剪），适用于马匹图片等
+	 */
+	selectImage(callback) {
+		if (!this.isAndroid) {
+			callback({
+				success: false,
+				data: null,
+				msg: '非 Android 环境，无法选择图片'
+			});
+			return;
+		}
+		if (!this.isReady) {
+			callback({
+				success: false,
+				data: null,
+				msg: 'AndroidBridge 尚未初始化完成'
+			});
+			return;
+		}
+		this.imageCallback = callback;
+		this.callAndroidMethod('selectImage');
 	}
 
 	// 原有方法保留

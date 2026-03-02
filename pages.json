@@ -37,7 +37,7 @@
 			}
 		},
 		{
-			"path" : "pages/page4/page4",
+			"path" : "pages/page4/index",
 			"style" : 
 			{
 				"navigationStyle": "custom",
@@ -76,26 +76,22 @@
 		"list": [
 			{
 				"pagePath": "pages/page1/index",
-				"iconPath": "static/tab-people.png",
-				"selectedIconPath": "static/tab-people-active.png",
+				
 				"text": "页面一"
 			},
 			{
 				"pagePath": "pages/page2/index",
-				"iconPath": "static/tab-relation.png",
-				"selectedIconPath": "static/tab-relation-active.png",
+				
 				"text": "页面二"
 			},
 			{
 				"pagePath": "pages/page3/index",
-				"iconPath": "static/tab-story.png",
-				"selectedIconPath": "static/tab-story-active.png",
+				
 				"text": "页面三"
 			},
 			{
-				"pagePath": "pages/page4/page4",
-				"iconPath": "static/profile.png",
-				"selectedIconPath": "static/profile-active.png",
+				"pagePath": "pages/page4/index",
+				
 				"text": "个人中心"
 			}
 		]
