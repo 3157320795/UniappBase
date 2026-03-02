@@ -57,11 +57,11 @@
 					<text class="text-gray">还没有账号？</text>
 					<text class="text-highlight">立即注册</text>
 				</view>
-			</view>
-		</view>
 
-		<view class="footer-info">
-			<text class="copyright">粤ICP备2025483416号-7A</text>
+				<view class="footer-info">
+					<text class="copyright">粤ICP备2025483416号-7A</text>
+				</view>
+			</view>
 		</view>
 	</view>
 </template>
@@ -200,74 +200,36 @@
 				this.agreement = !this.agreement;
 			},
 			getUserAgreementUrl() {
-				if (androidBridge.isReady || androidBridge.isAndroid) {
-					return androidBridge.getUserAgreementUrls()
-						.then(url => {
-							this.agreementUrl = url;
-							return true;
-						})
-						.catch(() => false);
-				}
-				return Promise.resolve(false);
+				return (androidBridge.isReady || androidBridge.isAndroid)
+					? (this.agreementUrl = androidBridge.getUserAgreementUrl(), true)
+					: false;
 			},
 			getPrivacyPolicyUrl() {
-				if (androidBridge.isReady || androidBridge.isAndroid) {
-					return androidBridge.getPrivacyPolicyUrls()
-						.then(url => {
-							this.privacyUrl = url;
-							return true;
-						})
-						.catch(() => false);
-				}
-				return Promise.resolve(false);
+				return (androidBridge.isReady || androidBridge.isAndroid)
+					? (this.privacyUrl = androidBridge.getPrivacyPolicyUrl(), true)
+					: false;
 			},
 			navigateToxieyi(index) {
-				if (index == 0) {
-					this.getUserAgreementUrl().then(success => {
-						if (success) {
-							if (this.agreementUrl && this.agreementUrl.startsWith("http")) {
-								uni.navigateTo({
-									url: `/pages/profile/agreement?type=agreement&url=${encodeURIComponent(this.agreementUrl)}`
-								});
-							} else {
-								uni.showToast({
-									title: '用户协议未配置',
-									icon: 'none'
-								});
-							}
-						} else {
-							uni.showToast({
-								title: '仅支持Android环境',
-								icon: 'none'
+				if (index === 0 || index === 1) {
+					const isOk = index === 0 ? this.getUserAgreementUrl() : this.getPrivacyPolicyUrl();
+					const url = index === 0 ? this.agreementUrl : this.privacyUrl;
+					if (isOk) {
+						if (url && url.startsWith('http')) {
+							uni.navigateTo({
+								url: index === 0
+									? `/pages/profile/agreement?type=agreement&url=${encodeURIComponent(url)}`
+									: `/pages/profile/agreement?type=privacy&url=${encodeURIComponent(url)}`
 							});
-						}
-					});
-				} else if (index == 1) {
-					this.getPrivacyPolicyUrl().then(success => {
-						if (success) {
-							if (this.privacyUrl && this.privacyUrl.startsWith("http")) {
-								uni.navigateTo({
-									url: `/pages/profile/agreement?type=privacy&url=${encodeURIComponent(this.privacyUrl)}`
-								});
-							} else {
-								uni.showToast({
-									title: '隐私协议未配置',
-									icon: 'none'
-								});
-							}
 						} else {
-							uni.showToast({
-								title: '仅支持Android环境',
-								icon: 'none'
-							});
+							uni.showToast({ title: '文档还没准备好哦', icon: 'none' });
 						}
-					});
-				} else if (index == 2) {
+					} else {
+						uni.showToast({ title: '仅支持在APP查看哦', icon: 'none' });
+					}
+				} else if (index === 2) {
 					uni.setClipboardData({
-						data: "103384911",
-						success: () => {
-							uni.showToast({ title: '群号已复制，请前往QQ', icon: 'none' });
-						}
+						data: '103384911',
+						success: () => uni.showToast({ title: '群号已复制，请前往QQ', icon: 'none' })
 					});
 				}
 			}
@@ -480,12 +442,11 @@
 		}
 	}
 
-	/* 底部版权 */
+	/* 表单下方备案号 */
 	.footer-info {
-		padding: 40rpx 0;
+		margin-top: 40rpx;
+		padding: 20rpx 0 40rpx;
 		text-align: center;
-		margin-top: auto;
-		/* 将footer推到底部 */
 
 		.copyright {
 			font-size: 24rpx;
