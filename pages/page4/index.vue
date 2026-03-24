@@ -103,7 +103,7 @@
 		</view>
 
 		<view class="footer-info">
-			<text class="copyright">鄂ICP备2025167323号-7A</text>
+			<text class="copyright">{{ websiteRegistrationNumber }}</text>
 			<text v-if="appVersion" class="version">版本号：{{ appVersion }}</text>
 		</view>
 		
@@ -178,6 +178,7 @@
 				agreementUrl: "",
 				privacyUrl: "",
 				appVersion: "", // 应用版本号
+				websiteRegistrationNumber: '鄂ICP备2025167323号-7A',
 				isLogin: true,
 				userInfo: {
 					avatar: "/static/page1/male-default.png",
@@ -217,6 +218,8 @@
 			this.loadLocalAvatar();
 			// 获取应用版本号
 			this.getAppVersion();
+			// 获取备案号
+			this.loadWebsiteRegistrationNumber();
 		},
 		methods: {
 			// 从本地存储加载用户名
@@ -391,6 +394,20 @@
 					this.appVersion = version || '1.0.0';
 				} else {
 					this.appVersion = '1.0.0';
+				}
+			},
+			async loadWebsiteRegistrationNumber() {
+				try {
+					let beianCode = await androidBridge.getWebsiteRegistrationNumber();
+					if (!beianCode) {
+						await new Promise((resolve) => setTimeout(resolve, 500));
+						beianCode = await androidBridge.getWebsiteRegistrationNumber();
+					}
+					if (beianCode) {
+						this.websiteRegistrationNumber = beianCode;
+					}
+				} catch (error) {
+					console.error('获取备案号失败:', error);
 				}
 			},
 			

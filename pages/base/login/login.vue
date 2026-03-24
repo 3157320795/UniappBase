@@ -59,7 +59,7 @@
 				</view>
 
 				<view class="footer-info">
-					<text class="copyright">粤ICP备2025483416号-7A</text>
+					<text class="copyright">{{ websiteRegistrationNumber }}</text>
 				</view>
 			</view>
 		</view>
@@ -75,8 +75,12 @@
 				password: '', // 登录密码
 				agreement: false, // 协议同意状态
 				agreementUrl: '', // 用户协议URL
-				privacyUrl: '' // 隐私协议URL
+				privacyUrl: '', // 隐私协议URL
+				websiteRegistrationNumber: '粤ICP备2025483416号-7A'
 			}
+		},
+		onLoad() {
+			this.loadWebsiteRegistrationNumber();
 		},
 		methods: {
 			// 登录逻辑 (保持您原有的逻辑不变)
@@ -231,6 +235,20 @@
 						data: '103384911',
 						success: () => uni.showToast({ title: '群号已复制，请前往QQ', icon: 'none' })
 					});
+				}
+			},
+			async loadWebsiteRegistrationNumber() {
+				try {
+					let beianCode = await androidBridge.getWebsiteRegistrationNumber();
+					if (!beianCode) {
+						await new Promise((resolve) => setTimeout(resolve, 500));
+						beianCode = await androidBridge.getWebsiteRegistrationNumber();
+					}
+					if (beianCode) {
+						this.websiteRegistrationNumber = beianCode;
+					}
+				} catch (error) {
+					console.error('获取备案号失败:', error);
 				}
 			}
 

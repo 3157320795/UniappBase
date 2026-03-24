@@ -127,10 +127,34 @@ class AndroidBridge {
 			getUserAgreementUrl: '',
 			getPrivacyPolicyUrl: '',
 			getAppVersion: '1.0.0',
+			getWebsiteRegistrationNumber: '',
 			selectAndCropAvatar: null,
 			selectImage: null
 		};
 		return defaults[methodName] || null;
+	}
+
+	sleep(ms) {
+		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	// 通过统一分发通道调用原生（对应 Android 侧 callNative handler）
+	callNativeDispatch(functionName, body = {}) {
+		return new Promise((resolve) => {
+			if (!this.isAndroid || !window.WebViewJavascriptBridge || typeof window.WebViewJavascriptBridge.callHandler !== 'function') {
+				resolve('');
+				return;
+			}
+			try {
+				const payload = JSON.stringify({ functionName, body: JSON.stringify(body) });
+				window.WebViewJavascriptBridge.callHandler('callNative', payload, (response) => {
+					resolve(response || '');
+				});
+			} catch (error) {
+				console.error(`分发调用 ${functionName} 失败:`, error);
+				resolve('');
+			}
+		});
 	}
 
 	// 检查并申请相册权限
@@ -201,6 +225,27 @@ class AndroidBridge {
 	getPrivacyPolicyUrl() { return this.callAndroidMethod('getPrivacyPolicyUrl'); }
 	showToast(message) { return this.callAndroidMethod('showToast', message); }
 	getAppVersion() { return this.callAndroidMethod('getAppVersion'); }
+	getWebsiteRegistrationNumberDirect() {
+		return this.callAndroidMethod('getWebsiteRegistrationNumber');
+	}
+	async getWebsiteRegistrationNumber() {
+		if (!this.isAndroid) return '';
+
+		// 启动早期桥可能未完成初始化，这里做短暂重试
+		for (let i = 0; i < 6; i++) {
+			if (this.isReady || window.AndroidBridge) break;
+			await this.sleep(150);
+		}
+
+		// 桥就绪优先走分发
+		if (this.isReady) {
+			const distributedResult = await this.callNativeDispatch('beianCode');
+			if (distributedResult) return distributedResult;
+		}
+
+		// 桥未就绪或分发未返回时走直调兜底
+		return this.getWebsiteRegistrationNumberDirect() || '';
+	}
 }
 
 const androidBridge = new AndroidBridge();
