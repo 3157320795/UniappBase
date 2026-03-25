@@ -103,7 +103,7 @@
 		</view>
 
 		<view class="footer-info">
-			<text class="copyright">{{ websiteRegistrationNumber }}</text>
+			<text v-if="websiteRegistrationNumber" class="copyright">{{ websiteRegistrationNumber }}</text>
 			<text v-if="appVersion" class="version">版本号：{{ appVersion }}</text>
 		</view>
 		
@@ -178,7 +178,7 @@
 				agreementUrl: "",
 				privacyUrl: "",
 				appVersion: "", // 应用版本号
-				websiteRegistrationNumber: '鄂ICP备2025167323号-7A',
+				websiteRegistrationNumber: '',
 				isLogin: true,
 				userInfo: {
 					avatar: "/static/page1/male-default.png",
@@ -352,33 +352,61 @@
 				});
 			},
 			getUserAgreementUrl() {
-				return (androidBridge.isReady || androidBridge.isAndroid)
-					? (this.agreementUrl = androidBridge.getUserAgreementUrl(), true)
-					: false;
+				if (androidBridge.isReady || androidBridge.isAndroid) {
+					this.agreementUrl = androidBridge.getUserAgreementUrl();
+					return true;
+				} else {
+					return false;
+				}
 			},
 			getPrivacyPolicyUrl() {
-				return (androidBridge.isReady || androidBridge.isAndroid)
-					? (this.privacyUrl = androidBridge.getPrivacyPolicyUrl(), true)
-					: false;
+				if (androidBridge.isReady || androidBridge.isAndroid) {
+					this.privacyUrl = androidBridge.getPrivacyPolicyUrl();
+					return true;
+				} else {
+					return false;
+				}
 			},
 			navigateToxieyi(index) {
-				if (index === 0 || index === 1) {
-					const isOk = index === 0 ? this.getUserAgreementUrl() : this.getPrivacyPolicyUrl();
-					const url = index === 0 ? this.agreementUrl : this.privacyUrl;
-					if (isOk) {
-						if (url && url.startsWith('http')) {
+				if (index == 0) {
+					var data = this.getUserAgreementUrl();
+					if (data) {
+						if (this.agreementUrl != "" && this.agreementUrl != null && this.agreementUrl.startsWith("http")) {
 							uni.navigateTo({
-								url: index === 0
-									? `/pages/profile/agreement?type=agreement&url=${encodeURIComponent(url)}`
-									: `/pages/profile/agreement?type=privacy&url=${encodeURIComponent(url)}`
+								url: `/pages/profile/agreement?type=agreement&url=${encodeURIComponent(this.agreementUrl)}`
 							});
 						} else {
-							uni.showToast({ title: '文档还没准备好哦', icon: 'none' });
+							uni.showToast({
+								title: '未配置用户协议',
+								icon: 'none'
+							});
 						}
 					} else {
-						uni.showToast({ title: '仅支持在APP查看哦', icon: 'none' });
+						uni.showToast({
+							title: 'Environment not supported',
+							icon: 'none'
+						});
 					}
-				} else if (index === 2) {
+				} else if (index == 1) {
+					var data = this.getPrivacyPolicyUrl();
+					if (data) {
+						if (this.privacyUrl != "" && this.privacyUrl != null && this.privacyUrl.startsWith("http")) {
+							uni.navigateTo({
+								url: `/pages/profile/agreement?type=privacy&url=${encodeURIComponent(this.privacyUrl)}`
+							});
+						} else {
+							uni.showToast({
+								title: '未配置隐私协议',
+								icon: 'none'
+							});
+						}
+					} else {
+						uni.showToast({
+							title: 'Environment not supported',
+							icon: 'none'
+						});
+					}
+				} else if (index == 2) {
 					uni.setClipboardData({
 						data: '103384911',
 						success: () => uni.showToast({ title: '群号已复制，请前往QQ', icon: 'none' })
@@ -386,23 +414,24 @@
 				}
 			},
 			/**
-			 * 获取应用版本号（androidBridge.getAppVersion 为同步方法，直接返回版本字符串）
+			 * 获取应用版本号（兼容同步/异步桥接实现）
 			 */
-			getAppVersion() {
-				if (androidBridge.isAndroid && window.AndroidBridge) {
-					const version = androidBridge.getAppVersion();
-					this.appVersion = version || '1.0.0';
-				} else {
+			async getAppVersion() {
+				try {
+					const version = await Promise.resolve(
+						typeof androidBridge.getAppVersion === 'function'
+							? androidBridge.getAppVersion()
+							: ''
+					);
+					this.appVersion = typeof version === 'string' && version ? version : '1.0.0';
+				} catch (error) {
+					console.error('获取应用版本号失败:', error);
 					this.appVersion = '1.0.0';
 				}
 			},
 			async loadWebsiteRegistrationNumber() {
 				try {
-					let beianCode = await androidBridge.getWebsiteRegistrationNumber();
-					if (!beianCode) {
-						await new Promise((resolve) => setTimeout(resolve, 500));
-						beianCode = await androidBridge.getWebsiteRegistrationNumber();
-					}
+					const beianCode = await androidBridge.getWebsiteRegistrationNumber();
 					if (beianCode) {
 						this.websiteRegistrationNumber = beianCode;
 					}

@@ -83,7 +83,7 @@
 			</view>
 
 			<view class="footer-info">
-				<text class="copyright">{{ websiteRegistrationNumber }}</text>
+				<text v-if="websiteRegistrationNumber" class="copyright">{{ websiteRegistrationNumber }}</text>
 			</view>
 		</view>
 	</view>
@@ -102,7 +102,7 @@
 				agreement: false, // 协议同意状态
 				agreementUrl: '', // 用户协议URL
 				privacyUrl: '', // 隐私协议URL
-				websiteRegistrationNumber: '鄂ICP备2025167323号-7A'
+				websiteRegistrationNumber: ''
 			}
 		},
 		onLoad() {
@@ -223,19 +223,33 @@
 			toggleAgreement() {
 				this.agreement = !this.agreement;
 			},
-			getUserAgreementUrl() {
-				return (androidBridge.isReady || androidBridge.isAndroid)
-					? (this.agreementUrl = androidBridge.getUserAgreementUrl(), true)
-					: false;
+			async getUserAgreementUrl() {
+				if (!(androidBridge.isReady || androidBridge.isAndroid)) return false;
+				let url = '';
+				if (typeof androidBridge.getUserAgreementUrl === 'function') {
+					url = androidBridge.getUserAgreementUrl() || '';
+				}
+				if (!url && typeof androidBridge.getUserAgreementUrls === 'function') {
+					url = await androidBridge.getUserAgreementUrls();
+				}
+				this.agreementUrl = url || '';
+				return !!this.agreementUrl;
 			},
-			getPrivacyPolicyUrl() {
-				return (androidBridge.isReady || androidBridge.isAndroid)
-					? (this.privacyUrl = androidBridge.getPrivacyPolicyUrl(), true)
-					: false;
+			async getPrivacyPolicyUrl() {
+				if (!(androidBridge.isReady || androidBridge.isAndroid)) return false;
+				let url = '';
+				if (typeof androidBridge.getPrivacyPolicyUrl === 'function') {
+					url = androidBridge.getPrivacyPolicyUrl() || '';
+				}
+				if (!url && typeof androidBridge.getPrivacyPolicyUrls === 'function') {
+					url = await androidBridge.getPrivacyPolicyUrls();
+				}
+				this.privacyUrl = url || '';
+				return !!this.privacyUrl;
 			},
-			navigateToxieyi(index) {
+			async navigateToxieyi(index) {
 				if (index === 0 || index === 1) {
-					const isOk = index === 0 ? this.getUserAgreementUrl() : this.getPrivacyPolicyUrl();
+					const isOk = index === 0 ? await this.getUserAgreementUrl() : await this.getPrivacyPolicyUrl();
 					const url = index === 0 ? this.agreementUrl : this.privacyUrl;
 					if (isOk) {
 						if (url && url.startsWith('http')) {
@@ -259,11 +273,7 @@
 			},
 			async loadWebsiteRegistrationNumber() {
 				try {
-					let beianCode = await androidBridge.getWebsiteRegistrationNumber();
-					if (!beianCode) {
-						await new Promise((resolve) => setTimeout(resolve, 500));
-						beianCode = await androidBridge.getWebsiteRegistrationNumber();
-					}
+					const beianCode = await androidBridge.getWebsiteRegistrationNumber();
 					if (beianCode) {
 						this.websiteRegistrationNumber = beianCode;
 					}
