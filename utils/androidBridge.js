@@ -366,7 +366,7 @@ class AndroidBridge {
 	// 返回Promise，resolve的值就是备案号字符串
 	// 使用方式: const code = await androidBridge.getWebsiteRegistrationNumber();
 	getWebsiteRegistrationNumber(callback) {
-		return this.callNativeMethod('beianCode', callback).then(result =>
+		return this.callNativeMethod('filingNumber', callback).then(result =>
 			typeof result === 'string' ? result : (result || '')
 		);
 	}
